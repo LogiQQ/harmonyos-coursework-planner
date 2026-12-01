@@ -1,4 +1,4 @@
-import { common, Want } from '@kit.AbilityKit';
+import { common } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Task, dueText } from '../model/Task';
@@ -42,14 +42,8 @@ export class ReminderService {
   }
 
   async openSettings(context: common.UIAbilityContext): Promise<boolean> {
-    const want: Want = {
-      bundleName: 'com.huawei.hmos.settings',
-      abilityName: 'com.huawei.hmos.settings.MainAbility',
-      uri: 'application_info_entry',
-      parameters: { pushParams: context.abilityInfo.bundleName }
-    };
     try {
-      await context.startAbility(want);
+      await notificationManager.openNotificationSettings(context);
       return true;
     } catch (error) {
       hilog.info(0x1234, 'CourseList', '无法打开系统设置 %{public}d', error.code ?? -1);

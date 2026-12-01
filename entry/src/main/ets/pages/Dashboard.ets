@@ -1,4 +1,6 @@
-import { Task, TaskFilter, FILTERS, Priority, dueText, matches, priorityLabel, summarize, taskStatus } from '../model/Task';
+import {
+  Task, TaskFilter, TaskStats, FILTERS, Priority, dueText, matches, priorityLabel, summarize, taskStatus
+} from '../model/Task';
 import { TaskViewModel } from '../viewmodel/TaskViewModel';
 import { AMBER, CARD, FOREST, GOLD, INK, LIME, LINE, MINT, MUTED, PAPER, RED, ROSE } from '../components/Palette';
 import { EmptyCard, Tag } from '../components/PlannerComponents';
@@ -16,7 +18,7 @@ export struct Dashboard {
   }
 
   @Builder
-  progressCard() {
+  progressCard(stats: TaskStats) {
     Column({ space: 10 }) {
       Row() {
         Text('我的进度').fontSize(15).fontWeight(FontWeight.Medium).fontColor(LIME).layoutWeight(1)
@@ -29,13 +31,12 @@ export struct Dashboard {
           .onClick(() => this.paths.pushPath({ name: 'Stats' }))
       }.width('100%')
       Row({ space: 8 }) {
-        Text(summarize(this.vm.tasks, this.vm.now).percent + '%')
+        Text(stats.percent + '%')
           .fontSize(44).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
-        Text(summarize(this.vm.tasks, this.vm.now).done + ' / ' +
-          this.vm.tasks.length + ' 项已完成')
+        Text(stats.done + ' / ' + stats.total + ' 项已完成')
           .fontSize(14).fontColor('#DBE8DA').padding({ bottom: 6 })
       }.width('100%').alignItems(VerticalAlign.Bottom)
-      Progress({ value: summarize(this.vm.tasks, this.vm.now).percent, total: 100, type: ProgressType.Linear })
+      Progress({ value: stats.percent, total: 100, type: ProgressType.Linear })
         .color(LIME)
         .backgroundColor('#4C6A5C')
         .style({ strokeWidth: 7 })
@@ -102,13 +103,14 @@ export struct Dashboard {
               .onClick(() => this.paths.pushPath({ name: 'Editor', param: 0 }))
           }.width('100%')
           if (!this.vm.loading && !this.vm.loadError) {
-            this.progressCard()
+            this.progressCard(summarize(this.vm.tasks, this.vm.now))
             Row() {
               Text('作业列表').fontSize(21).fontWeight(FontWeight.Bold).fontColor(INK).layoutWeight(1)
               Text(this.visibleTasks().length + ' 项').fontSize(13).fontColor(MUTED)
             }.width('100%').padding({ top: 6 })
             TextInput({ placeholder: '搜索作业或课程', text: this.query })
               .fontSize(14).fontColor(INK).placeholderColor(MUTED).height(42)
+              .cancelButton({ style: CancelButtonStyle.INPUT })
               .backgroundColor(CARD).border({ width: 1, color: LINE }).borderRadius(12)
               .id('searchTasks')
               .onChange((value: string) => this.query = value)
