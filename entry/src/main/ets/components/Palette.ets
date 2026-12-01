@@ -1,0 +1,12 @@
+export const PAPER = '#F6F5EE';
+export const CARD = '#FFFFFF';
+export const INK = '#182820';
+export const MUTED = '#556760';
+export const LINE = '#D9E0D5';
+export const FOREST = '#173D30';
+export const LIME = '#DBEE92';
+export const MINT = '#E6EFE0';
+export const GOLD = '#FAEDC8';
+export const AMBER = '#73500C';
+export const ROSE = '#FAE8E2';
+export const RED = '#932F24';
