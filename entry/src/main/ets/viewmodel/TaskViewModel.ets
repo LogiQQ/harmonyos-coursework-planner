@@ -1,7 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { TaskRepository } from '../data/TaskRepository';
-import { Task, TaskDraft, checkDraft, cleanDraft, sortTasks } from '../model/Task';
+import { Task, TaskDraft, TaskStats, checkDraft, cleanDraft, sortTasks, summarize } from '../model/Task';
 
 @ObservedV2
 export class TaskViewModel {
@@ -13,6 +13,11 @@ export class TaskViewModel {
   @Trace now: number = Date.now();
   private readonly repository: TaskRepository = new TaskRepository();
   private initializing: boolean = false;
+
+  @Computed
+  get stats(): TaskStats {
+    return summarize(this.tasks, this.now);
+  }
 
   tick(): void {
     this.now = Date.now();

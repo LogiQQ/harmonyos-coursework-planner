@@ -16,6 +16,10 @@ export struct TaskDetail {
   @Local sending: boolean = false;
   private readonly reminder: ReminderService = new ReminderService();
 
+  private get task(): Task {
+    return this.vm.getTask(this.taskId)!;
+  }
+
   private get blocked(): boolean {
     return this.vm.writing || this.sending;
   }
@@ -76,20 +80,20 @@ export struct TaskDetail {
   }
 
   @Builder
-  summary(task: Task) {
+  summary() {
     Column({ space: 12 }) {
       Row({ space: 7 }) {
-        Tag({ label: taskStatus(task, this.vm.now),
-          color: taskStatus(task, this.vm.now) === TaskFilter.Overdue ? RED : FOREST,
-          tint: taskStatus(task, this.vm.now) === TaskFilter.Overdue ? ROSE : LIME })
-        Tag({ label: priorityLabel(task.priority) + '优先级', color: AMBER, tint: GOLD })
+        Tag({ label: taskStatus(this.task, this.vm.now),
+          color: taskStatus(this.task, this.vm.now) === TaskFilter.Overdue ? RED : FOREST,
+          tint: taskStatus(this.task, this.vm.now) === TaskFilter.Overdue ? ROSE : LIME })
+        Tag({ label: priorityLabel(this.task.priority) + '优先级', color: AMBER, tint: GOLD })
       }.width('100%')
-      Text(task.title).fontSize(30).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
-      Text(task.course).fontSize(15).fontColor('#E1EBE3')
+      Text(this.task.title).fontSize(30).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
+      Text(this.task.course).fontSize(15).fontColor('#E1EBE3')
       Divider().color('#4E6D5F')
       Row() {
         Text('截止时间').fontSize(14).fontColor('#E1EBE3').layoutWeight(1)
-        Text(dueText(task.dueAt)).fontSize(15).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
+        Text(dueText(this.task.dueAt)).fontSize(15).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
       }.width('100%')
     }
     .alignItems(HorizontalAlign.Start).width('100%').padding(19).backgroundColor(FOREST).borderRadius(20)
@@ -97,28 +101,28 @@ export struct TaskDetail {
   }
 
   @Builder
-  content(task: Task) {
-    this.summary(task)
+  content() {
+    this.summary()
     Column({ space: 7 }) {
       Text('备注').fontSize(16).fontWeight(FontWeight.Bold).fontColor(INK)
-      Text(task.note || '暂无备注').fontSize(15).fontColor(task.note ? INK : MUTED)
+      Text(this.task.note || '暂无备注').fontSize(15).fontColor(this.task.note ? INK : MUTED)
     }
     .alignItems(HorizontalAlign.Start).width('100%').padding(15).borderRadius(16)
     .backgroundColor(CARD).border({ width: 1, color: LINE })
 
     Row({ space: 8 }) {
-      Button(task.done ? '恢复待办' : '标记完成')
+      Button(this.task.done ? '恢复待办' : '标记完成')
         .id('toggleDone').layoutWeight(1).height(48).fontWeight(FontWeight.Bold)
         .backgroundColor(LIME).fontColor(FOREST).enabled(!this.blocked)
         .onClick(() => {
-          this.toggle(task);
+          this.toggle(this.task);
         })
       Button('编辑')
         .id('editTask').layoutWeight(1).height(48).backgroundColor(MINT).fontColor(FOREST)
         .enabled(!this.blocked).onClick(() => {
           this.feedback = '';
           this.showSettings = false;
-          this.paths.pushPath({ name: 'Editor', param: task.id });
+          this.paths.pushPath({ name: 'Editor', param: this.task.id });
         })
     }.width('100%')
     Column({ space: 8 }) {
@@ -128,7 +132,7 @@ export struct TaskDetail {
         .id('sendReminder').width('100%').height(45).fontColor('#FFFFFF').backgroundColor(FOREST)
         .enabled(!this.blocked)
         .onClick(() => {
-          this.send(task);
+          this.send(this.task);
         })
       if (this.feedback) {
         Text(this.feedback).id('detailFeedback').width('100%').padding(9).borderRadius(9)
@@ -147,7 +151,7 @@ export struct TaskDetail {
 
     Button('删除作业')
       .id('deleteTask').width('100%').height(45).backgroundColor(ROSE).fontColor(RED)
-      .enabled(!this.blocked).onClick(() => this.confirmDelete(task))
+      .enabled(!this.blocked).onClick(() => this.confirmDelete(this.task))
   }
 
   build() {
@@ -161,7 +165,7 @@ export struct TaskDetail {
         Scroll() {
           Column({ space: 12 }) {
             if (this.vm.getTask(this.taskId)) {
-              this.content(this.vm.getTask(this.taskId)!)
+              this.content()
             } else {
               EmptyCard({ title: '作业不存在', message: '请返回列表重新选择。' })
             }

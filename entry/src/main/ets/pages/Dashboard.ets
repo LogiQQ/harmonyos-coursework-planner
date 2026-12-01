@@ -1,5 +1,5 @@
 import {
-  Task, TaskFilter, TaskStats, FILTERS, Priority, dueText, matches, priorityLabel, summarize, taskStatus
+  Task, TaskFilter, FILTERS, Priority, dueText, matches, priorityLabel, taskStatus
 } from '../model/Task';
 import { TaskViewModel } from '../viewmodel/TaskViewModel';
 import { AMBER, CARD, FOREST, GOLD, INK, LIME, LINE, MINT, MUTED, PAPER, RED, ROSE } from '../components/Palette';
@@ -18,7 +18,7 @@ export struct Dashboard {
   }
 
   @Builder
-  progressCard(stats: TaskStats) {
+  progressCard() {
     Column({ space: 10 }) {
       Row() {
         Text('我的进度').fontSize(15).fontWeight(FontWeight.Medium).fontColor(LIME).layoutWeight(1)
@@ -31,12 +31,12 @@ export struct Dashboard {
           .onClick(() => this.paths.pushPath({ name: 'Stats' }))
       }.width('100%')
       Row({ space: 8 }) {
-        Text(stats.percent + '%')
+        Text(this.vm.stats.percent + '%')
           .fontSize(44).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
-        Text(stats.done + ' / ' + stats.total + ' 项已完成')
+        Text(this.vm.stats.done + ' / ' + this.vm.stats.total + ' 项已完成')
           .fontSize(14).fontColor('#DBE8DA').padding({ bottom: 6 })
       }.width('100%').alignItems(VerticalAlign.Bottom)
-      Progress({ value: stats.percent, total: 100, type: ProgressType.Linear })
+      Progress({ value: this.vm.stats.percent, total: 100, type: ProgressType.Linear })
         .color(LIME)
         .backgroundColor('#4C6A5C')
         .style({ strokeWidth: 7 })
@@ -103,7 +103,7 @@ export struct Dashboard {
               .onClick(() => this.paths.pushPath({ name: 'Editor', param: 0 }))
           }.width('100%')
           if (!this.vm.loading && !this.vm.loadError) {
-            this.progressCard(summarize(this.vm.tasks, this.vm.now))
+            this.progressCard()
             Row() {
               Text('作业列表').fontSize(21).fontWeight(FontWeight.Bold).fontColor(INK).layoutWeight(1)
               Text(this.visibleTasks().length + ' 项').fontSize(13).fontColor(MUTED)

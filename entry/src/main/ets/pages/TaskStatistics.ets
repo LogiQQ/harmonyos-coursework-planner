@@ -1,7 +1,14 @@
-import { CourseStats, TaskStats, summarize, summarizeCourses } from '../model/Task';
+import { CourseStats, summarizeCourses } from '../model/Task';
 import { TaskViewModel } from '../viewmodel/TaskViewModel';
 import { AMBER, CARD, FOREST, GOLD, INK, LIME, LINE, MINT, MUTED, PAPER, RED, ROSE } from '../components/Palette';
 import { EmptyCard, PageBar } from '../components/PlannerComponents';
+
+interface MetricOptions {
+  label: string;
+  value: number;
+  foreground: string;
+  background: string;
+}
 
 @ComponentV2
 export struct TaskStatistics {
@@ -9,33 +16,33 @@ export struct TaskStatistics {
   @Require @Param paths: NavPathStack;
 
   @Builder
-  metric(label: string, value: number, foreground: string, background: string) {
+  metric($$: MetricOptions) {
     Column({ space: 4 }) {
-      Text(value.toString()).fontSize(25).fontWeight(FontWeight.Bold).fontColor(foreground)
-      Text(label).fontSize(13).fontColor(foreground)
+      Text($$.value.toString()).fontSize(25).fontWeight(FontWeight.Bold).fontColor($$.foreground)
+      Text($$.label).fontSize(13).fontColor($$.foreground)
     }
-    .layoutWeight(1).alignItems(HorizontalAlign.Start).padding(12).backgroundColor(background).borderRadius(13)
+    .layoutWeight(1).alignItems(HorizontalAlign.Start).padding(12).backgroundColor($$.background).borderRadius(13)
   }
 
   @Builder
-  overview(stats: TaskStats) {
+  overview() {
     Column({ space: 14 }) {
       Row() {
         Column({ space: 9 }) {
           Text('总完成率').fontColor(LIME).fontSize(14).fontWeight(FontWeight.Bold)
-          Text(stats.done + ' / ' + stats.total + ' 项已完成').fontSize(20).fontWeight(FontWeight.Bold)
+          Text(this.vm.stats.done + ' / ' + this.vm.stats.total + ' 项已完成').fontSize(20).fontWeight(FontWeight.Bold)
             .fontColor('#FFFFFF')
         }.alignItems(HorizontalAlign.Start).layoutWeight(1)
-        Text(stats.percent + '%').fontSize(34).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+        Text(this.vm.stats.percent + '%').fontSize(34).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
           .id('statsPercent')
       }.width('100%')
-      Progress({ value: stats.percent, total: 100, type: ProgressType.Linear })
+      Progress({ value: this.vm.stats.percent, total: 100, type: ProgressType.Linear })
         .color(LIME).backgroundColor('#4C6A5C').style({ strokeWidth: 8 }).width('100%')
     }.width('100%').padding(18).backgroundColor(FOREST).borderRadius(22)
     Row({ space: 6 }) {
-      this.metric('待完成', stats.pending, AMBER, GOLD)
-      this.metric('已逾期', stats.overdue, RED, ROSE)
-      this.metric('已完成', stats.done, FOREST, MINT)
+      this.metric({ label: '待完成', value: this.vm.stats.pending, foreground: AMBER, background: GOLD })
+      this.metric({ label: '已逾期', value: this.vm.stats.overdue, foreground: RED, background: ROSE })
+      this.metric({ label: '已完成', value: this.vm.stats.done, foreground: FOREST, background: MINT })
     }.width('100%')
   }
 
@@ -59,7 +66,7 @@ export struct TaskStatistics {
         PageBar({ title: '进度统计', back: () => { this.paths.pop(); } })
         Scroll() {
           Column({ space: 13 }) {
-            this.overview(summarize(this.vm.tasks, this.vm.now))
+            this.overview()
             Text('按课程查看').fontSize(20).fontWeight(FontWeight.Bold).fontColor(INK).padding({ top: 5 })
             if (this.vm.tasks.length === 0) {
               EmptyCard({ title: '暂无统计', message: '添加作业后即可查看各课程的进度。' })
