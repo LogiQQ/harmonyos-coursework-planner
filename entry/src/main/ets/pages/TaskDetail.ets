@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { Task, TaskFilter, dueText, priorityLabel, taskStatus } from '../model/Task';
+import { Priority, Task, TaskFilter, dueText, priorityLabel, taskStatus } from '../model/Task';
 import { TaskViewModel } from '../viewmodel/TaskViewModel';
 import { ReminderResult, ReminderService } from '../service/ReminderService';
 import { AMBER, CARD, FOREST, GOLD, INK, LINE, LIME, MINT, MUTED, PAPER, RED, ROSE } from '../components/Palette';
@@ -16,15 +16,24 @@ export struct TaskDetail {
   @Local sending: boolean = false;
   private readonly reminder: ReminderService = new ReminderService();
 
-  private get task(): Task {
-    return this.vm.getTask(this.taskId)!;
+  private get task(): Task | undefined {
+    return this.vm.getTask(this.taskId);
+  }
+
+  private get status(): TaskFilter {
+    const task = this.task;
+    return task ? taskStatus(task, this.vm.now) : TaskFilter.Pending;
   }
 
   private get blocked(): boolean {
     return this.vm.writing || this.sending;
   }
 
-  private async send(task: Task): Promise<void> {
+  private async send(): Promise<void> {
+    const task = this.task;
+    if (!task || this.blocked) {
+      return;
+    }
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
     this.sending = true;
     this.showSettings = false;
@@ -52,14 +61,22 @@ export struct TaskDetail {
     }
   }
 
-  private async toggle(task: Task): Promise<void> {
+  private async toggle(): Promise<void> {
+    const task = this.task;
+    if (!task || this.blocked) {
+      return;
+    }
     this.showSettings = false;
     const changed = await this.vm.toggleDone(task);
     this.feedbackIsError = !changed;
     this.feedback = changed ? (task.done ? '已恢复为待办。' : '已标记完成。') : this.vm.writeError;
   }
 
-  private confirmDelete(task: Task): void {
+  private confirmDelete(): void {
+    const task = this.task;
+    if (!task || this.blocked) {
+      return;
+    }
     this.getUIContext().showAlertDialog({
       title: '删除这项作业？',
       message: '「' + task.title + '」及其备注将被删除。',
@@ -83,17 +100,16 @@ export struct TaskDetail {
   summary() {
     Column({ space: 12 }) {
       Row({ space: 7 }) {
-        Tag({ label: taskStatus(this.task, this.vm.now),
-          color: taskStatus(this.task, this.vm.now) === TaskFilter.Overdue ? RED : FOREST,
-          tint: taskStatus(this.task, this.vm.now) === TaskFilter.Overdue ? ROSE : LIME })
-        Tag({ label: priorityLabel(this.task.priority) + '优先级', color: AMBER, tint: GOLD })
+        Tag({ label: this.status, color: this.status === TaskFilter.Overdue ? RED : FOREST,
+          tint: this.status === TaskFilter.Overdue ? ROSE : LIME })
+        Tag({ label: priorityLabel(this.task?.priority ?? Priority.Normal) + '优先级', color: AMBER, tint: GOLD })
       }.width('100%')
-      Text(this.task.title).fontSize(30).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
-      Text(this.task.course).fontSize(15).fontColor('#E1EBE3')
+      Text(this.task?.title ?? '').fontSize(30).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
+      Text(this.task?.course ?? '').fontSize(15).fontColor('#E1EBE3')
       Divider().color('#4E6D5F')
       Row() {
         Text('截止时间').fontSize(14).fontColor('#E1EBE3').layoutWeight(1)
-        Text(dueText(this.task.dueAt)).fontSize(15).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
+        Text(this.task ? dueText(this.task.dueAt) : '').fontSize(15).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
       }.width('100%')
     }
     .alignItems(HorizontalAlign.Start).width('100%').padding(19).backgroundColor(FOREST).borderRadius(20)
@@ -105,24 +121,24 @@ export struct TaskDetail {
     this.summary()
     Column({ space: 7 }) {
       Text('备注').fontSize(16).fontWeight(FontWeight.Bold).fontColor(INK)
-      Text(this.task.note || '暂无备注').fontSize(15).fontColor(this.task.note ? INK : MUTED)
+      Text(this.task?.note || '暂无备注').fontSize(15).fontColor(this.task?.note ? INK : MUTED)
     }
     .alignItems(HorizontalAlign.Start).width('100%').padding(15).borderRadius(16)
     .backgroundColor(CARD).border({ width: 1, color: LINE })
 
     Row({ space: 8 }) {
-      Button(this.task.done ? '恢复待办' : '标记完成')
+      Button(this.task?.done ? '恢复待办' : '标记完成')
         .id('toggleDone').layoutWeight(1).height(48).fontWeight(FontWeight.Bold)
         .backgroundColor(LIME).fontColor(FOREST).enabled(!this.blocked)
         .onClick(() => {
-          this.toggle(this.task);
+          this.toggle();
         })
       Button('编辑')
         .id('editTask').layoutWeight(1).height(48).backgroundColor(MINT).fontColor(FOREST)
         .enabled(!this.blocked).onClick(() => {
           this.feedback = '';
           this.showSettings = false;
-          this.paths.pushPath({ name: 'Editor', param: this.task.id });
+          this.paths.pushPath({ name: 'Editor', param: this.taskId });
         })
     }.width('100%')
     Column({ space: 8 }) {
@@ -132,7 +148,7 @@ export struct TaskDetail {
         .id('sendReminder').width('100%').height(45).fontColor('#FFFFFF').backgroundColor(FOREST)
         .enabled(!this.blocked)
         .onClick(() => {
-          this.send(this.task);
+          this.send();
         })
       if (this.feedback) {
         Text(this.feedback).id('detailFeedback').width('100%').padding(9).borderRadius(9)
@@ -151,7 +167,7 @@ export struct TaskDetail {
 
     Button('删除作业')
       .id('deleteTask').width('100%').height(45).backgroundColor(ROSE).fontColor(RED)
-      .enabled(!this.blocked).onClick(() => this.confirmDelete(this.task))
+      .enabled(!this.blocked).onClick(() => this.confirmDelete())
   }
 
   build() {
